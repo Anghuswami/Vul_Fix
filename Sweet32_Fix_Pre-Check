@@ -1,0 +1,36 @@
+<#
+.SYNOPSIS
+    Pre-fix check for Sweet32 (Birthday Attack) vulnerability - 3DES cipher status.
+#>
+
+$regPath = "HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Ciphers\Triple DES 168"
+
+Write-Host "=====================================================" -ForegroundColor Cyan
+Write-Host "  Sweet32 / 3DES Pre-Fix Status Check" -ForegroundColor Cyan
+Write-Host "  Hostname : $env:COMPUTERNAME" -ForegroundColor Cyan
+Write-Host "  Date     : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" -ForegroundColor Cyan
+Write-Host "=====================================================" -ForegroundColor Cyan
+
+if (Test-Path $regPath) {
+    $value = Get-ItemProperty -Path $regPath -Name "Enabled" -ErrorAction SilentlyContinue
+
+    if ($null -eq $value) {
+        Write-Host "`n[!] Registry key EXISTS but 'Enabled' DWORD is MISSING." -ForegroundColor Yellow
+        Write-Host "    Windows default behaviour applies - 3DES is likely ENABLED." -ForegroundColor Yellow
+        Write-Host "    STATUS: VULNERABLE" -ForegroundColor Red
+    } elseif ($value.Enabled -eq 0) {
+        Write-Host "`n[OK] Registry key EXISTS and Enabled = 0x0 (DISABLED)." -ForegroundColor Green
+        Write-Host "    STATUS: NOT VULNERABLE" -ForegroundColor Green
+    } else {
+        Write-Host "`n[!] Registry key EXISTS and Enabled = 0x$("{0:X}" -f $value.Enabled) (ENABLED)." -ForegroundColor Red
+        Write-Host "    STATUS: VULNERABLE" -ForegroundColor Red
+    }
+} else {
+    Write-Host "`n[!] Registry key does NOT exist." -ForegroundColor Yellow
+    Write-Host "    3DES cipher key is absent - Windows default applies (3DES is ENABLED)." -ForegroundColor Yellow
+    Write-Host "    STATUS: VULNERABLE" -ForegroundColor Red
+}
+
+Write-Host "`nRegistry path checked:" -ForegroundColor Gray
+Write-Host "  $regPath" -ForegroundColor Gray
+Write-Host ""
